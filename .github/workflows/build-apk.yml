@@ -25,19 +25,19 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - uses: android-actions/setup-android@v4
-        with:
-          cmdline-tools-version: '11.0'
-          api-level: '34'
-          build-tools-version: '34.0.0'
-
       - name: Build APK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
           cd app_src
           npm install
           npx cap sync android || true
           if [ -f android/gradlew ]; then
-            cd android && ./gradlew assembleDebug
+            cd android && chmod +x gradlew && ./gradlew assembleDebug
           elif [ -f gradlew ]; then
-            ./gradlew assembleDebug
+            chmod +x gradlew && ./gradlew assembleDebug
           fi
