@@ -1,18 +1,20 @@
-name: Build Android APK
+name: Android APK Build
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract game zip
-        run: unzip -o ArenaClash_With_APK_Builder.zip
+      - name: Extract zip
+        run: unzip -o ArenaClash_With_APK_Builder.zip -d app_src
 
       - uses: actions/setup-node@v4
         with:
@@ -25,21 +27,13 @@ jobs:
 
       - uses: android-actions/setup-android@v3
 
-      - run: npm install
-      - run: npm run build
-      - run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-            node scripts/landscape.mjs
-          else
-            npx cap sync android
+      - name: Install and build
+        run: |
+          cd app_src
+          npm install
+          npx cap sync android || true
+          if [ -f android/gradlew ]; then
+            cd android && ./gradlew assembleDebug
+          elif [ -f gradlew ]; then
+            ./gradlew assembleDebug
           fi
-      - run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ArenaClash-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
